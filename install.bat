@@ -11,9 +11,17 @@ REM Определяем директорию скрипта
 set "SCRIPT_DIR=%~dp0"
 cd /d "%SCRIPT_DIR%"
 
+REM Локальные temp директории
+set "TEMP=%SCRIPT_DIR%temp"
+set "TMP=%SCRIPT_DIR%temp"
+
 REM Создаем необходимые директории
 if not exist "python" mkdir python
 if not exist "downloads" mkdir downloads
+if not exist "temp" mkdir temp
+if not exist "models" mkdir models
+if not exist "cache" mkdir cache
+if not exist "output" mkdir output
 
 echo [1/6] Выбор версии CUDA для вашей видеокарты...
 echo.
@@ -82,31 +90,31 @@ REM Проверяем наличие Python
 if exist "python\python.exe" (
     echo [2/6] Python уже установлен, пропускаем загрузку...
 ) else (
-    echo [2/6] Загрузка Python 3.13.9 Embeddable...
-    powershell -Command "& {[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.13.9/python-3.13.9-embed-amd64.zip' -OutFile 'downloads\python-3.13.9-embed-amd64.zip'}"
-    
-    if not exist "downloads\python-3.13.9-embed-amd64.zip" (
+    echo [2/6] Загрузка Python 3.12.8 Embeddable...
+    powershell -Command "& {[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.12.8/python-3.12.8-embed-amd64.zip' -OutFile 'downloads\python-3.12.8-embed-amd64.zip'}"
+
+    if not exist "downloads\python-3.12.8-embed-amd64.zip" (
         echo Ошибка загрузки Python!
         pause
         exit /b 1
     )
-    
+
     echo Распаковка Python...
-    powershell -Command "& {Expand-Archive -Path 'downloads\python-3.13.9-embed-amd64.zip' -DestinationPath 'python' -Force}"
+    powershell -Command "& {Expand-Archive -Path 'downloads\python-3.12.8-embed-amd64.zip' -DestinationPath 'python' -Force}"
 )
 
 REM Настраиваем Python для использования pip
 echo [3/6] Настройка Python...
 cd python
 
-REM Удаляем ограничение импорта из python313._pth
-if exist "python313._pth" (
-    echo import site> python313._pth.new
-    echo.>> python313._pth.new
-    echo python313.zip>> python313._pth.new
-    echo .>> python313._pth.new
-    echo ..\Lib\site-packages>> python313._pth.new
-    move /y python313._pth.new python313._pth >nul
+REM Удаляем ограничение импорта из python312._pth
+if exist "python312._pth" (
+    echo import site> python312._pth.new
+    echo.>> python312._pth.new
+    echo python312.zip>> python312._pth.new
+    echo .>> python312._pth.new
+    echo ..\Lib\site-packages>> python312._pth.new
+    move /y python312._pth.new python312._pth >nul
 )
 
 cd ..
@@ -130,14 +138,23 @@ python\python.exe -m pip install torch==%TORCH_VERSION% torchvision==%TORCHVISIO
 echo [5/6] Установка остальных зависимостей...
 python\python.exe -m pip install -r requirements.txt --no-warn-script-location
 
-echo [6/6] Создание ярлыка запуска...
+echo [6/6] Финализация установки...
 REM Создаем конфигурационный файл с версией CUDA
 echo %CUDA_VERSION%> cuda_version.txt
+
+REM Очищаем временные файлы установки
+rmdir /s /q "%TEMP%" 2>nul
 
 echo.
 echo ========================================
 echo Установка завершена успешно!
 echo ========================================
+echo.
+echo Структура папок:
+echo   models\ - кэш моделей HuggingFace
+echo   output\ - выходные файлы
+echo   temp\   - временные файлы
+echo   cache\  - кэш приложения
 echo.
 echo Для запуска приложения используйте run.bat
 echo.
